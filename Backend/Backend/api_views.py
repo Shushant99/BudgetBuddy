@@ -11,6 +11,7 @@ from Backend.notifications import (
     notify_budget_paid, notify_contribution, notify_for_record, notify_premium,
 )
 
+from Backend.premium_insights import premium_insights
 from Backend.models import (
     Budget, Expense, Income, PremiumUpgradeRequest, Profile, SavingsContribution, SavingsGoal,
 )
@@ -72,7 +73,7 @@ def collect_transactions(user, record_type='all', from_date=None, to_date=None, 
     if record_type in ('all', 'expense'):
         items += [
             {'id': f'expense-{e.id}', 'title': e.description or e.get_category_display(),
-             'detail': e.get_category_display(), 'date': e.spent_on, 'amount': e.amount, 'kind': 'expense'}
+             'detail': e.get_category_display() + (f' · {e.get_payment_method_display()}' if e.payment_method != 'unspecified' else ''), 'date': e.spent_on, 'amount': e.amount, 'kind': 'expense'}
             for e in narrow(Expense.objects.filter(user=user), 'spent_on')
         ]
     if record_type in ('all', 'savings'):
@@ -180,6 +181,7 @@ def dashboard(request):
         'goals': SavingsGoalSerializer(goals, many=True).data,
         'transactions': collect_transactions(user, limit=10),
         'category_spending': category_spending,
+        'premium_insights': premium_insights(user, today, monthly_income, monthly_expenses, monthly_savings, available - monthly_expenses - monthly_savings) if profile.is_premium else None,
     })
 
 # ---------- transactions ----------

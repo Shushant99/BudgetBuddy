@@ -21,6 +21,7 @@ from Backend import email_views as ev
 from Backend import notification_views as nv
 from Backend import report_views as rv
 from Backend import ops_views as ops
+from Backend import recurring_views as rp
 
 
 urlpatterns = [
@@ -31,6 +32,9 @@ urlpatterns = [
     path('api/dashboard/', v.dashboard),
     path('api/transactions/', v.transactions),
     path('api/records/', v.add_record),
+    path('api/recurring-payments/', rp.recurring_list),
+    path('api/recurring-payments/<int:payment_id>/', rp.recurring_detail),
+    path('api/recurring-payments/<int:payment_id>/pay/', rp.recurring_pay),
     path('api/savings-goals/', v.savings_goals),
     path('api/savings-goals/<int:goal_id>/contribute/', v.contribute),
     path('api/budgets/<int:budget_id>/toggle-paid/', v.toggle_budget_paid),
