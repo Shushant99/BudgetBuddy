@@ -93,6 +93,16 @@ class Income(models.Model):
 
 
 class Expense(models.Model):
+    class PaymentMethod(models.TextChoices):
+        UNSPECIFIED = 'unspecified', 'Not specified'
+        UPI = 'upi', 'UPI'
+        CASH = 'cash', 'Cash'
+        DEBIT = 'debit_card', 'Debit card'
+        CREDIT = 'credit_card', 'Credit card'
+        BANK = 'bank_transfer', 'Bank transfer'
+        AUTO = 'auto_debit', 'Auto-debit'
+        OTHER = 'other', 'Other'
+
     class Category(models.TextChoices):
         HOUSING = 'housing', 'Housing'
         FOOD = 'food', 'Food'
@@ -116,6 +126,7 @@ class Expense(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(0.01)],
     )
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.UNSPECIFIED)
     spent_on = models.DateField()
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -349,3 +360,29 @@ class Report(models.Model):
         related_name='paid_report',
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+class RecurringPayment(models.Model):
+    class Frequency(models.TextChoices):
+        WEEKLY = 'weekly', 'Weekly'
+        MONTHLY = 'monthly', 'Monthly'
+        QUARTERLY = 'quarterly', 'Every 3 months'
+        YEARLY = 'yearly', 'Yearly'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='recurring_payments')
+    name = models.CharField(max_length=120)
+    category = models.CharField(max_length=20, choices=Expense.Category.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+    payment_method = models.CharField(max_length=20, choices=Expense.PaymentMethod.choices, default='unspecified')
+    frequency = models.CharField(max_length=12, choices=Frequency.choices)
+    next_due = models.DateField()
+    anchor_day = models.PositiveSmallIntegerField()
+    last_paid_on = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['next_due', 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='recurring_amount_positive'),
+            models.CheckConstraint(condition=Q(anchor_day__gte=1, anchor_day__lte=31), name='recurring_anchor_valid'),
+        ]

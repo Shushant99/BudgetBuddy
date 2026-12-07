@@ -63,7 +63,7 @@ class IncomeSerializer(serializers.ModelSerializer):
 class ExpenseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Expense
-        fields = ('category', 'description', 'amount', 'spent_on', 'notes')
+        fields = ('category', 'description', 'amount', 'spent_on', 'notes', 'payment_method')
 
 
 class BudgetSerializer(serializers.ModelSerializer):

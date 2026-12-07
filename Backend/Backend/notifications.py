@@ -5,7 +5,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from Backend.emails import send_alert_email
 from Backend.models import (
-    Budget, Expense, Income, Notification, PremiumUpgradeRequest, SavingsContribution, SavingsGoal,
+    Budget, Expense, Income, Notification, PremiumUpgradeRequest, SavingsContribution, SavingsGoal, Profile, RecurringPayment,
 )
 
 K = Notification.Kind
@@ -202,6 +202,17 @@ def sync_time_based_alerts(user):
     Safe to call often: every alert is created once (see dedupe_key).
     """
     today = timezone.localdate()
+
+    # Premium reminder: one alert per current due occurrence; existing email preferences apply.
+    if Profile.objects.filter(user=user, is_premium=True).exists():
+        from datetime import timedelta
+        for payment in RecurringPayment.objects.filter(user=user, next_due__lte=today + timedelta(days=3)):
+            days = (payment.next_due - today).days
+            overdue = days < 0
+            when = f'overdue since {fmt_date(payment.next_due)}' if overdue else f'due {in_days(days)}'
+            notify(user, K.WARNING, L.WARNING, f'Recurring payment {when}',
+                   f'{payment.name}: {rupees(payment.amount)}. Record the payment in your dashboard.',
+                   '/dashboard', f'recur:{payment.id}:{payment.next_due.isoformat()}:{"overdue" if overdue else "due"}', email=True)
 
     budgets = Budget.objects.filter(
         user=user, start_date__lte=today, end_date__gte=today, paid_expense__isnull=True,
