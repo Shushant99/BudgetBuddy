@@ -114,11 +114,30 @@ def report(request):
     income_by, expense_by, savings_by = (
         per_month(income, 'received_on'), per_month(expenses, 'spent_on'), per_month(savings, 'contributed_on'),
     )
+    previous_income_by, previous_expense_by, previous_savings_by = (
+        per_month(p_income, 'received_on'), per_month(p_expenses, 'spent_on'), per_month(p_savings, 'contributed_on'),
+    )
     month = start.replace(day=1)
     while month <= end:
         inc, exp, sav = income_by.get(month, 0), expense_by.get(month, 0), savings_by.get(month, 0)
         by_month.append({'month': month.strftime('%Y-%m'), 'label': month.strftime('%b %Y'),
                          'income': inc, 'expenses': exp, 'savings': sav, 'left_over': inc - exp - sav})
+        month = add_months(month, 1)
+
+    previous_by_month = []
+    month = prev_start.replace(day=1)
+    while month <= prev_end:
+        inc = previous_income_by.get(month, 0)
+        exp = previous_expense_by.get(month, 0)
+        sav = previous_savings_by.get(month, 0)
+        previous_by_month.append({
+            'month': month.strftime('%Y-%m'),
+            'label': month.strftime('%b %Y'),
+            'income': inc,
+            'expenses': exp,
+            'savings': sav,
+            'left_over': inc - exp - sav,
+        })
         month = add_months(month, 1)
 
     labels = dict(Expense.Category.choices)
@@ -135,8 +154,10 @@ def report(request):
         'totals': {'income': income_total, 'expenses': expense_total, 'savings': savings_total,
                    'left_over': income_total - expense_total - savings_total},
         'previous': {'from_date': prev_start, 'to_date': prev_end, 'income': total(p_income),
-                     'expenses': total(p_expenses), 'savings': total(p_savings)},
+                     'expenses': total(p_expenses), 'savings': total(p_savings),
+                     'left_over': total(p_income) - total(p_expenses) - total(p_savings)},
         'by_month': by_month,
+        'previous_by_month': previous_by_month,
         'by_category': by_category,
         'transaction_count': len(rows),
         'transactions': rows[:SCREEN_ROWS],

@@ -20,6 +20,7 @@ const FORMS = {
     { name: 'source', label: 'Source', type: 'text' },
     { name: 'amount', label: 'Amount', type: 'number' },
     { name: 'received_on', label: 'Received on', type: 'date' },
+    { name: 'tags', label: 'Tags (comma-separated)', type: 'text', optional: true },
     { name: 'notes', label: 'Notes', type: 'textarea', optional: true },
   ] },
   expense: { label: 'Expense', fields: [
@@ -27,6 +28,7 @@ const FORMS = {
     { name: 'description', label: 'Description', type: 'text', optional: true },
     { name: 'amount', label: 'Amount', type: 'number' },
     { name: 'spent_on', label: 'Spent on', type: 'date' },
+    { name: 'tags', label: 'Tags (comma-separated)', type: 'text', optional: true },
     { name: 'notes', label: 'Notes', type: 'textarea', optional: true },
   ] },
   budget: { label: 'Budget', fields: [
@@ -78,7 +80,11 @@ export default function AddRecord() {
     setBusy(true); setErrors([]);
     const body = { record_type: type };
     FORMS[type].fields.forEach(({ name }) => {
-      if (values[name] !== undefined && values[name] !== '') body[name] = values[name];
+      if (values[name] !== undefined && values[name] !== '') {
+        body[name] = name === 'tags'
+          ? values[name].split(',').map((tag) => tag.trim()).filter(Boolean)
+          : values[name];
+      }
     });
     try {
       if (schedule) {

@@ -14,14 +14,15 @@ export class ApiError extends Error {
 
 export async function api(path, { method = 'GET', body, params } = {}) {
   const qs = new URLSearchParams(Object.entries(params || {}).filter(([, v]) => v)).toString();
-  const headers = { 'Content-Type': 'application/json' };
+  const isFormData = body instanceof FormData;
+  const headers = isFormData ? {} : { 'Content-Type': 'application/json' };
   const token = getToken();
   if (token) headers.Authorization = `Token ${token}`;
 
   const res = await fetch(`${API_URL}/api${path}${qs ? `?${qs}` : ''}`, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
   });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
 

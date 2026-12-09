@@ -8,8 +8,11 @@ import Dashboard from './pages/Dashboard';
 import AddRecord from './pages/AddRecord';
 import Transactions from './pages/Transactions';
 import SavingsGoals from './pages/SavingsGoals';
+import Debts from './pages/Debts';
+import Investments from './pages/Investments';
 import Reports from './pages/Reports';
 import Notifications from './pages/Notifications';
+import Security from './pages/Security';
 function Protected() {
   const { user } = useAuth();
   return user ? <Layout /> : <Navigate to="/login" replace />;
@@ -33,8 +36,11 @@ export default function App() {
         <Route path="/add-record" element={<AddRecord />} />
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/savings-goals" element={<SavingsGoals />} />
+        <Route path="/debts" element={<Debts />} />
+        <Route path="/investments" element={<Investments />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/security" element={<Security />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -6,12 +6,16 @@ from Backend.models import (
     Budget,
     Expense,
     Income,
+    LoginHistory,
     Notification,
     PremiumUpgradeRequest,
     Profile,
     Report,
+    SavingsChallenge,
+    SavingsChallengeWeek,
     SavingsContribution,
     SavingsGoal,
+    UserSession,
 )
 
 
@@ -107,11 +111,40 @@ class SavingsContributionAdmin(admin.ModelAdmin):
     readonly_fields = ('user', 'goal', 'amount', 'contributed_on', 'created_at')
 
 
+@admin.register(SavingsChallenge)
+class SavingsChallengeAdmin(admin.ModelAdmin):
+    list_display = ('goal', 'user', 'starting_amount', 'start_date')
+    search_fields = ('goal__name', 'user__email')
+
+
+@admin.register(SavingsChallengeWeek)
+class SavingsChallengeWeekAdmin(admin.ModelAdmin):
+    list_display = ('challenge', 'week_number', 'amount')
+    list_filter = ('week_number',)
+    search_fields = ('challenge__goal__name', 'challenge__user__email')
+    readonly_fields = ('challenge', 'week_number', 'amount', 'contribution')
+
+
 @admin.register(Notification)
 class NotificationAdmin(admin.ModelAdmin):
     list_display = ('title', 'user', 'is_read', 'created_at')
     list_filter = ('is_read', 'created_at')
     search_fields = ('title', 'message', 'user__email')
+
+
+@admin.register(UserSession)
+class UserSessionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'created_at', 'last_used_at', 'ip_address')
+    search_fields = ('user__email', 'ip_address')
+    exclude = ('token_hash',)
+    readonly_fields = ('user', 'created_at', 'last_used_at', 'ip_address', 'user_agent')
+
+
+@admin.register(LoginHistory)
+class LoginHistoryAdmin(admin.ModelAdmin):
+    list_display = ('user', 'created_at', 'ip_address')
+    search_fields = ('user__email', 'ip_address')
+    readonly_fields = ('user', 'created_at', 'ip_address', 'user_agent')
 
 
 @admin.register(Report)

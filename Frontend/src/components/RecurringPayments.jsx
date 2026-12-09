@@ -13,7 +13,20 @@ export default function RecurringPayments({ onChange, premium }) {
     const result = await api('/recurring-payments/');
     setData(result); setSelected({});
   }, []);
-  useEffect(() => { load().catch((e) => setError(errorMessages(e)[0])); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    api('/recurring-payments/')
+      .then((result) => {
+        if (!cancelled) {
+          setData(result);
+          setSelected({});
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(errorMessages(e)[0]);
+      });
+    return () => { cancelled = true; };
+  }, []);
   const act = async (item, remove = false) => {
     if (busy !== null) return;
     if (remove && !window.confirm(`Stop recurring payments for ${item.name}? Existing expenses will be kept.`)) return;

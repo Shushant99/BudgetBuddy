@@ -243,6 +243,159 @@ textarea {
   margin-bottom: 16px;
 }
 
+.transaction-import-panel {
+  margin-bottom: 20px;
+}
+
+.transaction-import-panel > p {
+  color: var(--muted);
+}
+
+.transaction-import-table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.transaction-import-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.transaction-import-table th,
+.transaction-import-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.transaction-import-invalid {
+  margin: 12px 0;
+  color: var(--red);
+}
+
+.transaction-import-duplicates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 12px 0;
+}
+
+.transaction-import-duplicates input {
+  width: auto;
+}
+
+.transaction-row-actions,
+.transaction-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.transaction-filter-search {
+  flex: 1;
+  min-width: min(100%, 240px);
+}
+
+.transaction-filter-search input {
+  width: 100%;
+}
+
+.transaction-selection-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.transaction-selection-bar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.transaction-selection-bar input,
+.transaction-select {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.transaction-select {
+  flex: none;
+  margin-right: 6px;
+}
+
+.transaction-bulk-form {
+  margin-bottom: 16px;
+}
+
+.transaction-bulk-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.transaction-bulk-heading h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.transaction-bulk-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.transaction-bulk-heading button {
+  flex: none;
+}
+
+.transaction-bulk-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.transaction-bulk-fields input,
+.transaction-bulk-fields select {
+  width: 100%;
+}
+
+.transaction-row-actions button {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+
+.transaction-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.transaction-tags span {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.transaction-edit-form {
+  margin-bottom: 20px;
+}
+
 .pager {
   display: flex;
   justify-content: space-between;
