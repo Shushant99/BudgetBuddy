@@ -35,6 +35,32 @@ function CashFlow({ data }) {
     <div className="bb-flow-footer"><span>Net movement this month<small>Income minus expenses and savings</small></span><strong className={number(data.monthly_income) - number(data.monthly_expenses) - number(data.monthly_savings) < 0 ? 'minus' : 'plus'}>{money(number(data.monthly_income) - number(data.monthly_expenses) - number(data.monthly_savings))}</strong></div>
   </section>;
 }
+function CashFlowForecast({ forecast }) {
+  if (!forecast) return null;
+  const max = Math.max(1, ...forecast.periods.flatMap((period) => [
+    number(period.income), number(period.expenses), number(period.savings),
+  ]));
+  return <section className="panel bb-panel bb-cash-forecast">
+    <PanelHead title="90-day cash-flow forecast" subtitle="Three 30-day estimates from your last three completed months" />
+    <div className="bb-forecast-summary">
+      <div><small>Current available balance</small><strong>{money(forecast.current_balance)}</strong></div>
+      <div><small>Estimated balance after 90 days</small><strong className={number(forecast.ending_balance) < 0 ? 'minus' : ''}>{money(forecast.ending_balance)}</strong></div>
+    </div>
+    <div className="bb-forecast-periods">{forecast.periods.map((period) => <article className="bb-forecast-period" key={period.start_day}>
+      <div className="bb-forecast-period-head"><strong>Days {period.start_day}–{period.end_day}</strong><span>Balance {money(period.projected_balance)}</span></div>
+      {[
+        ['Income', period.income, 'in'],
+        ['Expenses', period.expenses, 'out'],
+        ['Savings contributions', period.savings, 'save'],
+      ].map(([label, value, tone]) => <div className="bb-forecast-line" key={label}>
+        <div><span>{label}</span><strong>{money(value)}</strong></div>
+        <Bar label={`${label} forecast for days ${period.start_day} to ${period.end_day}`} percent={number(value) / max * 100} tone={tone} />
+      </div>)}
+    </article>)}</div>
+    {!forecast.has_history && <p className="bb-rec-help">Add income, expenses or savings contributions to build a personalized forecast.</p>}
+    <p className="bb-rec-foot">An estimate based on your recorded activity in the last three completed months. Scheduled payments are shown separately below and are not deducted again.</p>
+  </section>;
+}
 export default function Dashboard() {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
@@ -47,7 +73,14 @@ export default function Dashboard() {
     setError(''); setLoading(true);
     try { await load(); } catch (e) { setError(errorMessages(e)[0]); } finally { setLoading(false); }
   }, [load]);
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    let cancelled = false;
+    api('/dashboard/')
+      .then((data) => { if (!cancelled) setD(data); })
+      .catch((e) => { if (!cancelled) setError(errorMessages(e)[0]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
   const requestPremium = async () => {
     setBusy(true); setNotice(''); setNoticeError(false);
     try {
@@ -75,6 +108,7 @@ export default function Dashboard() {
       <div className="bb-dashboard-grid">
         <div className="bb-dash-main">
           <CashFlow data={d} />
+          <CashFlowForecast forecast={d.cash_flow_forecast} />
           <RecurringPayments onChange={load} premium={d.is_premium} />
           {d.is_premium && <PremiumInsights insights={d.premium_insights} />}
           <section className="panel bb-panel bb-transactions"><PanelHead title="Recent transactions" subtitle="Your latest financial activity" to="/transactions" action="View all" />{d.transactions?.length ? d.transactions.map((t) => <TransactionRow key={`${t.kind}-${t.id}`} t={t} />) : <Empty text="Add an income or expense to see your activity." to="/add-record" action="Add a record" />}</section>

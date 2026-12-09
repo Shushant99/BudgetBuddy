@@ -93,6 +93,46 @@
 .bb-flow-footer { margin-top:21px; padding-top:15px; border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:9px; font-size:12px; }
 .bb-flow-footer small { margin-top:3px; font-size:10px; }
 .bb-flow-footer strong { text-align:right; overflow-wrap:anywhere; }
+.bb-forecast-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:17px; }
+.bb-forecast-summary > div { display:grid; gap:5px; min-width:0; padding:13px; border:1px solid #e3ebe0; border-radius:12px; background:#eff5ed; }
+.bb-forecast-summary small,.bb-forecast-period-head span { color:var(--muted); font-size:11px; }
+.bb-forecast-summary strong { color:var(--bb-forest); font-size:clamp(16px,2vw,22px); overflow-wrap:anywhere; }
+.bb-forecast-summary strong.minus { color:var(--red); }
+.bb-forecast-periods { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.bb-forecast-period { display:grid; gap:12px; min-width:0; padding:13px; border:1px solid var(--line); border-radius:12px; }
+.bb-forecast-period-head,.bb-forecast-line > div { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.bb-forecast-period-head { flex-direction:column; }
+.bb-forecast-period-head strong { color:var(--bb-forest); font-size:12px; }
+.bb-forecast-line > div { color:var(--muted); font-size:10px; }
+.bb-forecast-line strong { color:var(--ink); text-align:right; overflow-wrap:anywhere; }
+.bb-debt-form { margin-bottom:22px; }
+.bb-debt-form h2,.bb-debt-list > h2 { color:var(--bb-forest); font-size:18px; margin:0; }
+.bb-debt-list { display:grid; gap:13px; }
+.bb-debt-card { display:grid; gap:16px; }
+.bb-debt-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.bb-debt-heading h3 { margin:0 0 4px; color:var(--bb-forest); font-size:17px; }
+.bb-debt-heading small,.bb-debt-balances small { color:var(--muted); font-size:11px; }
+.bb-debt-balances { display:flex; flex-wrap:wrap; gap:12px 25px; }
+.bb-debt-balances > div { display:grid; gap:4px; min-width:105px; }
+.bb-debt-balances strong { color:var(--bb-forest); overflow-wrap:anywhere; }
+.bb-debt-progress { height:7px; overflow:hidden; border-radius:9px; background:#edf1eb; }
+.bb-debt-progress span { display:block; height:100%; border-radius:9px; background:#47866a; }
+.bb-debt-form-actions,.bb-debt-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.bb-debt-payment { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:10px; padding:14px; border:1px solid var(--line); border-radius:12px; }
+.bb-debt-payment h4,.bb-debt-history h4 { grid-column:1/-1; margin:0; color:var(--bb-forest); font-size:13px; }
+.bb-debt-payment label { display:grid; gap:5px; color:var(--muted); font-size:11px; }
+.bb-debt-payment input,.bb-debt-payment select { width:100%; min-width:0; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+.bb-debt-payment button { grid-column:1/-1; justify-self:start; }
+.bb-debt-history ul { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.bb-debt-history li { display:flex; align-items:center; gap:12px; font-size:12px; }
+.bb-debt-history li strong { margin-left:auto; }
+.bb-debt-history li a { color:var(--brand); font-size:11px; }
+.bb-debt-history p { margin:0; color:var(--muted); font-size:12px; }
+.bb-debt-delete { justify-self:start; color:var(--red); }
+.bb-lent-money { display:grid; gap:14px; margin-top:26px; }
+.bb-debt-section-head h2,.bb-lent-money .bb-debt-list > h3 { margin:0; color:var(--bb-forest); font-size:18px; }
+.bb-debt-section-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+.bb-lent-money .bb-debt-list { gap:13px; }
 .bb-list-item > div:first-child > span { font-size:11px; text-align:right; color:var(--muted); overflow-wrap:anywhere; }
 .bb-list-item > small { margin-top:7px; font-size:11px; }
 .bb-list-item .minus { color:var(--red)!important; }
@@ -145,9 +185,184 @@
   .bb-dash-aside { grid-template-columns:1fr; }.bb-dashboard .panel { padding:16px; }
   .bb-panel-head { flex-wrap:wrap; }.bb-dashboard .row { flex-wrap:wrap; }.bb-dashboard .row .grow { flex-basis:45%; }
   .bb-dashboard .donut-center .donut-amount { font-size:17px; }
+  .bb-forecast-periods { grid-template-columns:1fr; }
+  .bb-forecast-summary { grid-template-columns:1fr; }
+  .bb-debt-payment { grid-template-columns:1fr; }
+  .bb-debt-payment h4,.bb-debt-payment button { grid-column:auto; }
 }
 @media(prefers-reduced-motion:reduce) { .bb-shell * { transition:none!important; } .bb-spinner { animation:none; } }
 @media print { .bb-shell { display:block; background:white; } .bb-shell .bb-sidebar { display:none!important; } .bb-shell .bb-content { padding:0; max-width:none; } }
+
+/* Investment portfolio and trade ledger */
+.bb-investment-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:18px; }
+.bb-investment-summary article { display:grid; gap:5px; min-width:0; padding:14px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.bb-investment-summary small,.bb-investment-metrics span { color:var(--muted); font-size:11px; }
+.bb-investment-summary strong { color:var(--bb-forest); font-size:clamp(16px,2vw,22px); overflow-wrap:anywhere; }
+.bb-investment-form { margin-bottom:20px; }
+.bb-investment-form h2,.bb-investment-list > h2 { margin:0; color:var(--bb-forest); font-size:18px; }
+.bb-investment-list { display:grid; gap:13px; }
+.bb-investment-card { display:grid; gap:15px; }
+.bb-investment-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.bb-investment-heading h3 { margin:0 0 4px; color:var(--bb-forest); font-size:17px; }
+.bb-investment-heading small { color:var(--muted); font-size:11px; }
+.bb-investment-heading > strong { color:var(--bb-forest); text-align:right; }
+.bb-investment-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.bb-investment-metrics span { display:grid; gap:4px; }
+.bb-investment-metrics strong { color:var(--ink); overflow-wrap:anywhere; }
+.bb-investment-price { display:flex; align-items:flex-end; gap:10px; }
+.bb-investment-price label { display:grid; flex:1; gap:5px; color:var(--muted); font-size:11px; }
+.bb-investment-price input,.bb-investment-trade input,.bb-investment-trade select { width:100%; min-width:0; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+.bb-investment-trade { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; gap:10px; padding:14px; border:1px solid var(--line); border-radius:12px; }
+.bb-investment-trade h4,.bb-investment-history h4 { grid-column:1/-1; margin:0; color:var(--bb-forest); font-size:13px; }
+.bb-investment-trade label { display:grid; gap:5px; color:var(--muted); font-size:11px; }
+.bb-investment-trade button { grid-column:1/-1; justify-self:start; }
+.bb-investment-history ul { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.bb-investment-history li { display:flex; flex-wrap:wrap; align-items:center; gap:9px; font-size:11px; }
+.bb-investment-history li strong { margin-left:auto; }
+.bb-investment-history li a { color:var(--brand); }
+.bb-investment-history p { margin:0; color:var(--muted); font-size:12px; }
+@media(max-width:700px) {
+  .bb-investment-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bb-investment-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bb-investment-trade { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:520px) {
+  .bb-investment-trade { grid-template-columns:1fr; }
+  .bb-investment-trade h4,.bb-investment-trade button { grid-column:auto; }
+  .bb-investment-price { align-items:stretch; flex-direction:column; }
+}
+.bb-challenge-section { display:grid; gap:14px; margin:0 0 26px; }
+.bb-challenge-heading h2 { margin:0 0 5px; color:var(--bb-forest); font-size:20px; }
+.bb-challenge-heading p,.bb-challenge-note { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
+.bb-challenge-create { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; gap:10px; padding:15px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.bb-challenge-create label { display:grid; gap:5px; color:var(--muted); font-size:11px; }
+.bb-challenge-create input,.bb-challenge-create select { width:100%; min-width:0; padding:9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+.bb-challenge-create button,.bb-challenge-week button { border:0; border-radius:8px; padding:9px 12px; background:var(--bb-forest); color:#fff; font-size:11px; font-weight:700; cursor:pointer; }
+.bb-challenge-create button:disabled,.bb-challenge-week button:disabled { opacity:.6; cursor:wait; }
+.bb-challenge-list { display:grid; gap:13px; }
+.bb-challenge-card { display:grid; gap:11px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:13px; background:#fff; }
+.bb-challenge-card > header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.bb-challenge-card h3 { margin:0 0 4px; color:var(--bb-forest); font-size:16px; }
+.bb-challenge-card header small,.bb-challenge-week small { color:var(--muted); font-size:10px; }
+.bb-challenge-card header > strong { color:var(--bb-forest); font-size:12px; white-space:nowrap; }
+.bb-challenge-progress { height:8px; overflow:hidden; border-radius:10px; background:#edf1eb; }
+.bb-challenge-progress span { display:block; height:100%; border-radius:10px; background:#95ad65; }
+.bb-challenge-card > p { margin:0; color:var(--muted); font-size:11px; }
+.bb-challenge-weeks { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.bb-challenge-week { display:grid; gap:5px; min-width:0; padding:9px; border:1px solid var(--line); border-radius:9px; }
+.bb-challenge-week > span { color:var(--muted); font-size:10px; }
+.bb-challenge-week strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+.bb-challenge-week button { justify-self:start; padding:6px 8px; font-size:10px; }
+.bb-challenge-week.is-saved { border-color:#cfe0c8; background:#f4f8f0; }
+@media(max-width:900px) { .bb-challenge-weeks { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:700px) {
+  .bb-challenge-create { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bb-challenge-create button { justify-self:start; }
+  .bb-challenge-weeks { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:520px) {
+  .bb-challenge-create { grid-template-columns:1fr; }
+  .bb-challenge-card > header { flex-direction:column; }
+}
+.bb-security-section { display:grid; gap:13px; margin:0 0 25px; }
+.bb-security-section h2 { margin:0 0 4px; color:var(--bb-forest); font-size:19px; }
+.bb-security-section > div:first-child p { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
+.bb-security-list { display:grid; gap:10px; }
+.bb-security-card,.bb-security-history { min-width:0; padding:15px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.bb-security-card { display:grid; gap:12px; }
+.bb-security-password { max-width:520px; }
+.bb-security-card-heading { display:flex; align-items:center; gap:9px; color:var(--bb-forest); }
+.bb-current-session { padding:4px 8px; border-radius:20px; background:#eaf1d8; color:#526a34; font-size:10px; font-weight:700; }
+.bb-security-card dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin:0; }
+.bb-security-card dl > div { min-width:0; }
+.bb-security-card dt { color:var(--muted); font-size:10px; }
+.bb-security-card dd { margin:3px 0 0; color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+.bb-security-card button { justify-self:start; }
+.bb-security-history { display:grid; gap:5px; }
+.bb-security-history strong { color:var(--bb-forest); font-size:12px; }
+.bb-security-history span,.bb-security-history small,.bb-security-empty { color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+.bb-security-empty { margin:0; }
+@media(max-width:520px) { .bb-security-card dl { grid-template-columns:1fr; } }
+.bb-display-settings { display:grid; gap:8px; padding:13px; border:1px solid #ffffff26; border-radius:12px; background:#ffffff08; }
+.bb-display-settings > strong { color:#f4f8f0; font-size:12px; }
+.bb-display-settings label { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#dce7de; font-size:11px; cursor:pointer; }
+.bb-display-settings input { width:16px; height:16px; padding:0; margin:0; accent-color:var(--bb-lime); cursor:pointer; }
+.bb-shell[data-theme="dark"] {
+  --bg:#111915; --card:#1b2520; --ink:#e6eee8; --muted:#a3b2a7;
+  --brand:#8bcda6; --green:#77c898; --line:#34443a; --amber:#e4bb6c; --red:#f18a7f;
+  --bb-forest:#d7e8da; --bb-lime:#a6cf8b; --bb-deep:#14251c;
+  color-scheme:dark;
+}
+.bb-shell[data-theme="dark"] .bb-sidebar { background:radial-gradient(ellipse at 5% 90%,#1d3c2d 0%,transparent 48%),linear-gradient(150deg,#14251c,#0b1410); }
+.bb-shell[data-theme="dark"] .bb-primary { background:#286848; color:#f5fff7; }
+.bb-shell[data-theme="dark"] main button:not(.ghost),
+.bb-shell[data-theme="dark"] main .btn:not(.ghost) { background:#286848; color:#f5fff7; }
+.bb-shell[data-theme="dark"] .bb-month,
+.bb-shell[data-theme="dark"] .bb-stat,
+.bb-shell[data-theme="dark"] .bb-quick-actions a,
+.bb-shell[data-theme="dark"] .bb-dashboard .panel,
+.bb-shell[data-theme="dark"] .bb-debt-payment input,
+.bb-shell[data-theme="dark"] .bb-debt-payment select,
+.bb-shell[data-theme="dark"] .bb-investment-summary article,
+.bb-shell[data-theme="dark"] .bb-investment-price input,
+.bb-shell[data-theme="dark"] .bb-investment-trade input,
+.bb-shell[data-theme="dark"] .bb-investment-trade select,
+.bb-shell[data-theme="dark"] .bb-challenge-create,
+.bb-shell[data-theme="dark"] .bb-challenge-create input,
+.bb-shell[data-theme="dark"] .bb-challenge-create select,
+.bb-shell[data-theme="dark"] .bb-challenge-card,
+.bb-shell[data-theme="dark"] .bb-security-card,
+.bb-shell[data-theme="dark"] .bb-security-history,
+.bb-shell[data-theme="dark"] .bb-record-form {
+  background-color:var(--card);
+  color:var(--ink);
+}
+.bb-shell[data-theme="dark"] .bb-dashboard .panel,
+.bb-shell[data-theme="dark"] .bb-month,
+.bb-shell[data-theme="dark"] .bb-stat,
+.bb-shell[data-theme="dark"] .bb-quick-actions a,
+.bb-shell[data-theme="dark"] .bb-investment-summary article,
+.bb-shell[data-theme="dark"] .bb-challenge-create,
+.bb-shell[data-theme="dark"] .bb-challenge-card,
+.bb-shell[data-theme="dark"] .bb-security-card,
+.bb-shell[data-theme="dark"] .bb-security-history,
+.bb-shell[data-theme="dark"] .bb-record-form {
+  border-color:var(--line);
+}
+.bb-shell[data-theme="dark"] .bb-balance { background:radial-gradient(circle at 100% 0%,#315540,transparent 55%),linear-gradient(145deg,#173b2b,#0d2419); }
+.bb-shell[data-theme="dark"] .bb-forecast-summary > div,
+.bb-shell[data-theme="dark"] .bb-rec-summary > span,
+.bb-shell[data-theme="dark"] .bb-rec-switch,
+.bb-shell[data-theme="dark"] .bb-premium {
+  background:#243329;
+  border-color:#394c3e;
+  color:var(--ink);
+}
+.bb-shell[data-theme="dark"] .bb-empty { background:#202b24; border-color:#405245; color:var(--muted); }
+.bb-shell[data-theme="dark"] .bb-challenge-week.is-saved { background:#243329; border-color:#405245; }
+.bb-shell[data-theme="dark"] .bb-challenge-progress,
+.bb-shell[data-theme="dark"] .bb-progress,
+.bb-shell[data-theme="dark"] .bb-debt-progress { background:#303d34; }
+@media print {
+  .bb-shell[data-theme="dark"] { color-scheme:light; --bg:#fff; --card:#fff; --ink:#17251f; --muted:#66766c; --line:#e4e9e2; }
+}
+.bb-shell[data-density="compact"] .bb-content { padding:18px; }
+.bb-shell[data-density="compact"] .bb-sidebar { gap:19px; padding:20px 14px 16px; }
+.bb-shell[data-density="compact"] .page-header { margin-bottom:16px; }
+.bb-shell[data-density="compact"] .card,
+.bb-shell[data-density="compact"] .panel { padding:14px; }
+.bb-shell[data-density="compact"] .bb-dashboard .panel { padding:15px; }
+.bb-shell[data-density="compact"] .bb-panel-head { margin-bottom:12px; }
+.bb-shell[data-density="compact"] .bb-overview { gap:11px; margin-bottom:20px; }
+.bb-shell[data-density="compact"] .bb-balance { min-height:180px; padding:18px; }
+.bb-shell[data-density="compact"] .bb-stat { padding:12px; }
+.bb-shell[data-density="compact"] .bb-quick-actions { gap:8px; margin-bottom:18px; }
+.bb-shell[data-density="compact"] .bb-dashboard-grid,
+.bb-shell[data-density="compact"] .bb-dash-main,
+.bb-shell[data-density="compact"] .bb-dash-aside { gap:12px; }
+.bb-shell[data-density="compact"] .bb-flow-rows,
+.bb-shell[data-density="compact"] .bb-list { gap:12px; }
+.bb-shell[data-density="compact"] .bb-challenge-weeks { gap:5px; }
 
 /* Recurring bills and Premium analytics */
 .bb-shell .bb-record-form { max-width: 720px; padding: clamp(20px, 4vw, 36px); border: 1px solid var(--line); border-radius: 17px; background: #fff; }
@@ -197,3 +412,14 @@
 .bb-forecast-lines span { display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px; color:#dbe9df; font-size:12px; }
 .bb-forecast-lines b { color:white; overflow-wrap:anywhere; }
 @media(max-width:460px) { .bb-rec-top { flex-wrap:wrap; } .bb-rec-amount { text-align:left; } .bb-rec-summary,.bb-premium-metrics { grid-template-columns:1fr; } }
+.bb-shell[data-theme="dark"] .bb-brand-mark { color:#14251c; }
+.bb-shell[data-theme="dark"] .bb-month,
+.bb-shell[data-theme="dark"] .bb-stat-head { color:var(--muted); }
+.bb-shell[data-theme="dark"] .bb-premium-metrics > div { background:#243329; border-color:#394c3e; color:var(--ink); }
+.bb-shell[data-theme="dark"] .bb-premium > span { color:#b4d79b; }
+.bb-shell[data-theme="dark"] .bb-empty > span { color:#a6cf8b; }
+.bb-shell[data-theme="dark"] .bb-rec-remove { color:#f18a7f; }
+@media(max-width:800px) {
+  .bb-shell .bb-display-settings { grid-column:1/-1; grid-template-columns:auto repeat(2,minmax(0,1fr)); align-items:center; gap:8px 14px; padding:9px 12px; }
+  .bb-shell[data-density="compact"] .bb-sidebar { gap:14px; padding:16px 18px; }
+}

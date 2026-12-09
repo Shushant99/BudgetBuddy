@@ -1,5 +1,7 @@
+from decimal import Decimal
+
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -22,6 +24,42 @@ class Profile(models.Model):
 
     def __str__(self):
         return f'Profile for {self.user}'
+
+
+class UserSession(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='active_sessions',
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    last_used_at = models.DateTimeField(default=timezone.now, blank=True, null=True)
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    user_agent = models.CharField(max_length=512, blank=True)
+
+    class Meta:
+        ordering = ['-last_used_at', '-id']
+
+    def __str__(self):
+        return f'Session for {self.user}'
+
+
+class LoginHistory(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='login_history',
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    user_agent = models.CharField(max_length=512, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'Login for {self.user} at {self.created_at}'
 
 
 class PremiumUpgradeRequest(models.Model):
@@ -63,12 +101,36 @@ class PremiumUpgradeRequest(models.Model):
         return f'Premium request from {self.user} ({self.get_status_display()})'
 
 
+class Tag(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='transaction_tags',
+    )
+    name = models.CharField(max_length=32)
+    normalized_name = models.CharField(max_length=32)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['normalized_name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'normalized_name'],
+                name='unique_transaction_tag_per_user',
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Income(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='incomes',
     )
+    tags = models.ManyToManyField(Tag, blank=True, related_name='incomes')
     source = models.CharField(max_length=100)
     amount = models.DecimalField(
         max_digits=12,
@@ -119,6 +181,7 @@ class Expense(models.Model):
         on_delete=models.CASCADE,
         related_name='expenses',
     )
+    tags = models.ManyToManyField(Tag, blank=True, related_name='expenses')
     category = models.CharField(max_length=20, choices=Category.choices)
     description = models.CharField(max_length=200, blank=True)
     amount = models.DecimalField(
@@ -249,6 +312,7 @@ class SavingsContribution(models.Model):
         on_delete=models.CASCADE,
         related_name='contributions',
     )
+    tags = models.ManyToManyField(Tag, blank=True, related_name='savings_contributions')
     amount = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -268,6 +332,73 @@ class SavingsContribution(models.Model):
 
     def __str__(self):
         return f'{self.amount} contributed to {self.goal}'
+
+
+class SavingsChallenge(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='savings_challenges',
+    )
+    goal = models.OneToOneField(
+        SavingsGoal,
+        on_delete=models.CASCADE,
+        related_name='savings_challenge',
+    )
+    starting_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    start_date = models.DateField(default=timezone.localdate)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-start_date', 'id']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(starting_amount__gt=0),
+                name='savings_challenge_start_positive',
+            ),
+        ]
+
+    def __str__(self):
+        return f'52-week challenge: {self.goal.name}'
+
+
+class SavingsChallengeWeek(models.Model):
+    challenge = models.ForeignKey(
+        SavingsChallenge,
+        on_delete=models.CASCADE,
+        related_name='weeks',
+    )
+    week_number = models.PositiveSmallIntegerField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    contribution = models.OneToOneField(
+        SavingsContribution,
+        on_delete=models.CASCADE,
+        related_name='challenge_week',
+    )
+
+    class Meta:
+        ordering = ['week_number']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['challenge', 'week_number'],
+                name='unique_savings_challenge_week',
+            ),
+            models.CheckConstraint(
+                condition=Q(week_number__gte=1) & Q(week_number__lte=52),
+                name='savings_challenge_week_range',
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0),
+                name='savings_challenge_week_amount_positive',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Week {self.week_number}: {self.challenge}'
 
 
 class Notification(models.Model):
@@ -386,3 +517,208 @@ class RecurringPayment(models.Model):
             models.CheckConstraint(condition=Q(amount__gt=0), name='recurring_amount_positive'),
             models.CheckConstraint(condition=Q(anchor_day__gte=1, anchor_day__lte=31), name='recurring_anchor_valid'),
         ]
+
+
+class Debt(models.Model):
+    class DebtType(models.TextChoices):
+        CREDIT_CARD = 'credit_card', 'Credit card'
+        PERSONAL_LOAN = 'personal_loan', 'Personal loan'
+        AUTO_LOAN = 'auto_loan', 'Auto loan'
+        STUDENT_LOAN = 'student_loan', 'Student loan'
+        MORTGAGE = 'mortgage', 'Mortgage'
+        OTHER = 'other', 'Other'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='debts')
+    name = models.CharField(max_length=100)
+    lender = models.CharField(max_length=100, blank=True)
+    debt_type = models.CharField(max_length=20, choices=DebtType.choices, default=DebtType.OTHER)
+    original_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+    current_balance = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+    )
+    interest_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    minimum_payment = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(0)],
+    )
+    due_date = models.DateField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name', 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(original_amount__gt=0), name='debt_original_amount_positive'),
+            models.CheckConstraint(condition=Q(current_balance__gte=0), name='debt_current_balance_nonnegative'),
+        ]
+
+    def __str__(self):
+        return f'{self.name}: {self.current_balance}'
+
+
+class DebtPayment(models.Model):
+    debt = models.ForeignKey(Debt, on_delete=models.CASCADE, related_name='payments')
+    expense = models.OneToOneField(Expense, on_delete=models.CASCADE, related_name='debt_payment')
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+    paid_on = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-paid_on', '-id']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='debt_payment_amount_positive'),
+        ]
+
+
+class LentMoney(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='lent_money')
+    person_name = models.CharField(max_length=100)
+    purpose = models.CharField(max_length=200, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+    outstanding_balance = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    lent_on = models.DateField()
+    due_date = models.DateField(blank=True, null=True)
+    disbursement = models.OneToOneField(
+        Expense,
+        on_delete=models.CASCADE,
+        related_name='lent_money_disbursement',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-lent_on', '-id']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='lent_money_amount_positive'),
+            models.CheckConstraint(
+                condition=Q(outstanding_balance__gte=0),
+                name='lent_money_balance_nonnegative',
+            ),
+            models.CheckConstraint(
+                condition=Q(outstanding_balance__lte=models.F('amount')),
+                name='lent_money_balance_not_over_amount',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.person_name}: {self.outstanding_balance} owed'
+
+
+class LentMoneyRepayment(models.Model):
+    lent_money = models.ForeignKey(LentMoney, on_delete=models.CASCADE, related_name='repayments')
+    income = models.OneToOneField(
+        Income,
+        on_delete=models.CASCADE,
+        related_name='lent_money_repayment',
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+    received_on = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-received_on', '-id']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='lent_money_repayment_positive'),
+        ]
+
+
+class Investment(models.Model):
+    class AssetType(models.TextChoices):
+        STOCK = 'stock', 'Stock'
+        MUTUAL_FUND = 'mutual_fund', 'Mutual fund'
+        ETF = 'etf', 'ETF'
+        BOND = 'bond', 'Bond'
+        CRYPTO = 'crypto', 'Crypto'
+        OTHER = 'other', 'Other'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='investments')
+    name = models.CharField(max_length=100)
+    ticker = models.CharField(max_length=20, blank=True)
+    asset_type = models.CharField(max_length=20, choices=AssetType.choices, default=AssetType.OTHER)
+    held_units = models.DecimalField(max_digits=20, decimal_places=8, default=0)
+    cost_basis = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    current_price = models.DecimalField(
+        max_digits=14,
+        decimal_places=4,
+        default=0,
+        validators=[MinValueValidator(Decimal('0'))],
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name', 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(held_units__gte=0), name='investment_units_nonnegative'),
+            models.CheckConstraint(condition=Q(cost_basis__gte=0), name='investment_cost_basis_nonnegative'),
+            models.CheckConstraint(condition=Q(current_price__gte=0), name='investment_price_nonnegative'),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class InvestmentTrade(models.Model):
+    class Side(models.TextChoices):
+        BUY = 'buy', 'Buy'
+        SELL = 'sell', 'Sell'
+
+    investment = models.ForeignKey(Investment, on_delete=models.CASCADE, related_name='trades')
+    side = models.CharField(max_length=4, choices=Side.choices)
+    units = models.DecimalField(max_digits=20, decimal_places=8)
+    unit_price = models.DecimalField(max_digits=14, decimal_places=4)
+    total_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    traded_on = models.DateField()
+    expense = models.OneToOneField(
+        Expense,
+        on_delete=models.CASCADE,
+        related_name='investment_trade',
+        blank=True,
+        null=True,
+    )
+    income = models.OneToOneField(
+        Income,
+        on_delete=models.CASCADE,
+        related_name='investment_trade',
+        blank=True,
+        null=True,
+    )
+    realized_gain = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['traded_on', 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(units__gt=0), name='investment_trade_units_positive'),
+            models.CheckConstraint(condition=Q(unit_price__gt=0), name='investment_trade_price_positive'),
+            models.CheckConstraint(condition=Q(total_amount__gt=0), name='investment_trade_total_positive'),
+            models.CheckConstraint(
+                condition=(
+                    Q(side='buy', expense__isnull=False, income__isnull=True)
+                    | Q(side='sell', expense__isnull=True, income__isnull=False)
+                ),
+                name='investment_trade_transaction_matches_side',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_side_display()} {self.units} {self.investment.name}'

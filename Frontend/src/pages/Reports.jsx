@@ -10,6 +10,7 @@ const PRESETS = [
   ['last_3', 'Last 3 months'],
   ['last_6', 'Last 6 months'],
   ['this_year', 'This year'],
+  ['year_over_year', 'Year over year'],
   ['month', 'Pick a month'],
   ['custom', 'Custom range'],
 ];
@@ -32,8 +33,9 @@ const MONTHS = Array.from({ length: 36 }, (_, i) => {
   const d = new Date(new Date().getFullYear(), new Date().getMonth() - i, 1);
   return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}`, d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })];
 });
+const COMPARISON_YEARS = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i - 1);
 
-function rangeFor(preset, month, customFrom, customTo) {
+function rangeFor(preset, month, customFrom, customTo, year) {
   const now = new Date();
   const y = now.getFullYear();
   const m = now.getMonth();
@@ -44,6 +46,7 @@ function rangeFor(preset, month, customFrom, customTo) {
     case 'last_3': return monthRange(y, m - 2, m);
     case 'last_6': return monthRange(y, m - 5, m);
     case 'this_year': return monthRange(y, 0, 11);
+    case 'year_over_year': return monthRange(Number(year), 0, 11);
     case 'month': {
       const [year, mon] = month.split('-').map(Number);
       return monthRange(year, mon - 1);
@@ -53,23 +56,76 @@ function rangeFor(preset, month, customFrom, customTo) {
 }
 
 // "▲ 12% vs previous period", green when the change is good news and red when it is not.
-function Delta({ current, previous, upIsGood }) {
+function Delta({ current, previous, upIsGood, comparison = 'previous period' }) {
   const cur = Number(current);
   const prev = Number(previous);
-  if (!prev) return <small className="delta flat">{cur ? 'Nothing in the previous period' : 'No activity'}</small>;
+  if (!prev) return <small className="delta flat">{cur ? `Nothing in the ${comparison}` : 'No activity'}</small>;
   const pct = Math.round(((cur - prev) / prev) * 100);
-  if (pct === 0) return <small className="delta flat">Same as the previous period</small>;
+  if (pct === 0) return <small className="delta flat">Same as the {comparison}</small>;
   const up = pct > 0;
   return (
     <small className={`delta ${up === upIsGood ? 'good' : 'bad'}`}>
-      {up ? '▲' : '▼'} {Math.abs(pct)}% vs previous period
+      {up ? '▲' : '▼'} {Math.abs(pct)}% vs {comparison}
     </small>
+  );
+}
+
+function YearComparisonTable({ year, months, previousMonths, series, showLeftOver, totals, previousTotals }) {
+  const previousYear = Number(year) - 1;
+  return (
+    <section className="panel">
+      <h2>{year} vs {previousYear}</h2>
+      <p className="report-note">Monthly totals for the selected calendar year compared with the same months of the previous year.</p>
+      <div className="table-scroll">
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Month</th>
+              {series.map(([field, label]) => [
+                <th key={`${field}-current`}>{label} {year}</th>,
+                <th key={`${field}-previous`}>{label} {previousYear}</th>,
+              ])}
+              {showLeftOver && <th>Left over {year}</th>}
+              {showLeftOver && <th>Left over {previousYear}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((currentMonth, index) => {
+              const previousMonth = previousMonths[index] || {};
+              return (
+                <tr key={currentMonth.month}>
+                  <td>{currentMonth.label}</td>
+                  {series.map(([field]) => [
+                    <td key={`${field}-current`} className="num">{money(currentMonth[field])}</td>,
+                    <td key={`${field}-previous`} className="num">{money(previousMonth[field] || 0)}</td>,
+                  ])}
+                  {showLeftOver && <td className="num">{money(currentMonth.left_over)}</td>}
+                  {showLeftOver && <td className="num">{money(previousMonth.left_over || 0)}</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              {series.map(([field]) => [
+                <td key={`${field}-current`} className="num">{money(totals[field])}</td>,
+                <td key={`${field}-previous`} className="num">{money(previousTotals[field])}</td>,
+              ])}
+              {showLeftOver && <td className="num">{money(totals.left_over)}</td>}
+              {showLeftOver && <td className="num">{money(previousTotals.left_over)}</td>}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
   );
 }
 
 export default function Reports() {
   const { user } = useAuth();
   const [preset, setPreset] = useState('this_month');
+  const [comparisonYear, setComparisonYear] = useState(String(COMPARISON_YEARS[0]));
   const [month, setMonth] = useState(MONTHS[0][0]);
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
@@ -79,7 +135,7 @@ export default function Reports() {
   const [exporting, setExporting] = useState(false);
   const [exportErrors, setExportErrors] = useState([]);
 
-  const [from, to] = rangeFor(preset, month, customFrom, customTo);
+  const [from, to] = rangeFor(preset, month, customFrom, customTo, comparisonYear);
   const rangeError = from && to && from > to ? 'The start date must be on or before the end date.' : '';
   const ready = Boolean(from && to) && !rangeError;
   const key = `${from}|${to}|${type}|${category}`;
@@ -145,7 +201,12 @@ export default function Reports() {
             <article key={field} className="card stat">
               <small>{label}</small>
               <strong>{money(t[field])}</strong>
-              <Delta current={t[field]} previous={p[field]} upIsGood={k !== 'expense'} />
+              <Delta
+                current={t[field]}
+                previous={p[field]}
+                upIsGood={k !== 'expense'}
+                comparison={preset === 'year_over_year' ? 'previous year' : 'previous period'}
+              />
             </article>
           ))}
           {showLeftOver && (
@@ -163,6 +224,18 @@ export default function Reports() {
           {showLeftOver && savingsRate !== null && <span>Saved <strong>{savingsRate}%</strong> of income</span>}
           <span className="muted">Compared with {fmtDate(p.from_date)} to {fmtDate(p.to_date)}</span>
         </p>
+
+        {preset === 'year_over_year' && (
+          <YearComparisonTable
+            year={comparisonYear}
+            months={d.by_month}
+            previousMonths={d.previous_by_month}
+            series={shownSeries}
+            showLeftOver={showLeftOver}
+            totals={t}
+            previousTotals={p}
+          />
+        )}
 
         {d.transaction_count === 0 ? (
           <p className="panel">No transactions match these filters.</p>
@@ -307,6 +380,15 @@ export default function Reports() {
             <label>Month
               <select value={month} onChange={(e) => setMonth(e.target.value)}>
                 {MONTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+          )}
+          {preset === 'year_over_year' && (
+            <label>Calendar year
+              <select value={comparisonYear} onChange={(e) => setComparisonYear(e.target.value)}>
+                {COMPARISON_YEARS.map((value) => (
+                  <option key={value} value={value}>{value} vs {value - 1}</option>
+                ))}
               </select>
             </label>
           )}
